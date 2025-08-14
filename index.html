@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhotoReverb - Your Story in Pixels</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Merriweather:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0f0f0f;
+            --surface-color: #222222;
+            --text-primary: #f1f1f1;
+            --text-secondary: #aaaaaa;
+            --border-color: #3f3f3f;
+            --brand-accent: #3ea6ff;
+            --font-family-sans: 'Roboto', sans-serif;
+            --font-family-serif: 'Merriweather', serif;
+            --border-radius: 12px;
+        }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+        body { font-family: var(--font-family-sans); background-color: var(--bg-color); color: var(--text-primary); overflow-x: hidden; }
+        .container { max-width: 1600px; margin: 0 auto; padding: 1.5rem; }
+        .grid-status { text-align: center; color: var(--text-secondary); font-size: 1.2rem; grid-column: 1 / -1; }
+        
+        .site-header { display: flex; align-items: center; justify-content: space-between; padding: 0.5rem 1.5rem; background-color: var(--bg-color); position: sticky; top: 0; z-index: 100; border-bottom: 1px solid var(--border-color); }
+        .header-brand { display: flex; align-items: center; text-decoration: none; color: #fff; }
+        .logo { width: 32px; height: 32px; margin-right: 12px; }
+        .site-title { font-size: 1.5rem; font-weight: 700; letter-spacing: -1px; }
+        
+        .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem; }
+        .photo-card { background-color: var(--surface-color); border-radius: var(--border-radius); overflow: hidden; cursor: pointer; display: flex; flex-direction: column; transition: transform 0.2s ease-in-out; }
+        .photo-card:hover { transform: translateY(-5px); }
+        .card-thumbnail { position: relative; width: 100%; padding-top: 75%; background-color: #181818; overflow: hidden; }
+        .card-thumbnail img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s ease; }
+        .photo-card:hover .card-thumbnail img { transform: scale(1.05); }
+        .album-indicator { position: absolute; top: 12px; right: 12px; background-color: rgba(0, 0, 0, 0.7); padding: 4px; border-radius: 6px; z-index: 3; }
+        .album-indicator svg { width: 24px; height: 24px; fill: #fff; }
+        .card-content { padding: 1rem; }
+        .card-title { font-size: 1.1rem; font-weight: 500; color: var(--text-primary); margin-bottom: 0.5rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .card-meta { font-size: 0.85rem; color: var(--text-secondary); }
+
+        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.85); backdrop-filter: blur(8px); z-index: 1000; display: none; align-items: center; justify-content: center; padding: 2rem; }
+        .modal-container { width: 100%; height: 100%; max-width: 1200px; max-height: 90vh; background-color: var(--surface-color); border-radius: var(--border-radius); display: flex; box-shadow: 0 10px 30px rgba(0,0,0,0.5); position: relative; overflow: hidden; }
+        .modal-close-btn { position: absolute; top: 1rem; right: 1rem; background: none; border: none; cursor: pointer; z-index: 1002; }
+        .modal-close-btn svg { width: 28px; height: 28px; fill: var(--text-secondary); transition: fill 0.2s; }
+        .modal-close-btn:hover svg { fill: var(--text-primary); }
+
+        .image-viewer { flex: 3; background-color: #000; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+        .carousel-track { display: flex; height: 100%; transition: transform 0.4s ease-in-out; }
+        .carousel-slide { flex-shrink: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+        .carousel-slide img { max-width: 100%; max-height: 100%; object-fit: contain; user-select: none; }
+        .carousel-nav { position: absolute; top: 50%; transform: translateY(-50%); background-color: rgba(0, 0, 0, 0.4); border: none; cursor: pointer; padding: 0.8rem; border-radius: 50%; display: none; }
+        .carousel-nav svg { width: 24px; height: 24px; fill: #fff; }
+        .carousel-nav.prev { left: 1rem; }
+        .carousel-nav.next { right: 1rem; }
+        
+        .story-panel { flex: 2; padding: 2rem; overflow-y: auto; border-left: 1px solid var(--border-color); display: flex; flex-direction: column; }
+        .story-content { flex-grow: 1; }
+        .story-title { font-size: 1.8rem; font-weight: 700; margin-bottom: 1rem; }
+        .story-meta { color: var(--text-secondary); margin-bottom: 1.5rem; font-size: 0.9rem; }
+        .story-description { font-family: var(--font-family-serif); font-size: 1.1rem; line-height: 1.7; color: var(--text-primary); }
+        
+        .info-bar { display: flex; align-items: center; padding-top: 1.5rem; border-top: 1px solid var(--border-color); margin-top: 1.5rem; }
+        .view-counter { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); font-size: 1rem; }
+        .view-counter svg { fill: currentColor; width: 24px; height: 24px; }
+    </style>
+</head>
+<body>
+    <header class="site-header">
+        <a href="/" class="header-brand">
+            <svg class="logo" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <rect width="100" height="100" rx="20" fill="#1a1a1a"/>
+                <path d="M50,25 A25,25 0 1,1 50,75 A25,25 0 1,1 50,25 M50,32 A18,18 0 1,0 50,68 A18,18 0 1,0 50,32 Z" fill="#fff"/>
+                <circle cx="50" cy="50" r="10" fill="var(--brand-accent)"/>
+            </svg>
+            <h1 class="site-title">PhotoReverb</h1>
+        </a>
+    </header>
+
+    <main class="container">
+        <div id="photo-grid" class="photo-grid">
+             <p class="grid-status">Loading stories...</p>
+        </div>
+    </main>
+
+    <div id="modal-overlay" class="modal-overlay">
+        <div class="modal-container">
+            <button id="modal-close-btn" class="modal-close-btn">
+                <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"></path></svg>
+            </button>
+            <div class="image-viewer">
+                <div id="carousel-track" class="carousel-track"></div>
+                <button id="carousel-prev" class="carousel-nav prev">
+                    <svg viewBox="0 0 24 24"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"></path></svg>
+                </button>
+                <button id="carousel-next" class="carousel-nav next">
+                    <svg viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"></path></svg>
+                </button>
+            </div>
+            <div class="story-panel">
+                <div class="story-content">
+                    <h2 id="story-title" class="story-title"></h2>
+                    <p id="story-meta" class="story-meta"></p>
+                    <p id="story-description" class="story-description"></p>
+                </div>
+                <div class="info-bar">
+                    <div class="view-counter">
+                        <svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5C21.27 7.61 17 4.5 12 4.5zm0 13C8.24 17.5 5 15.12 3.5 12 5 8.88 8.24 6.5 12 6.5s7 2.38 8.5 5.5c-1.5 3.12-4.76 5.5-8.5 5.5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"></path></svg>
+                        <span id="view-count">0</span> Views
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script type="module">
+        // Your existing Firebase and website logic goes here...
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.15.0/firebase-app.js";
+        import { getFirestore, collection, getDocs, doc, setDoc, query, orderBy, increment } from "https://www.gstatic.com/firebasejs/9.15.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCYT3eSuC-HMPRzgHPoqYB1Nb0Tn3kLgZk",
+            authDomain: "picture-ns.firebaseapp.com",
+            projectId: "picture-ns",
+            storageBucket: "picture-ns.firebasestorage.app",
+            messagingSenderId: "67936445319",
+            appId: "1:67936445319:web:cf9f5bfea9c364316d6922",
+            measurementId: "G-J5R0QN0NNX"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        const photoGrid = document.getElementById('photo-grid');
+        const modalOverlay = document.getElementById('modal-overlay');
+        const viewCountSpan = document.getElementById('view-count');
+        let postsData = [];
+        let currentPostData = null;
+        let currentSlideIndex = 0;
+
+        async function fetchPostsFromFirestore() {
+            try {
+                const q = query(collection(db, 'posts'), orderBy('createdAt', 'desc'));
+                const querySnapshot = await getDocs(q);
+                return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            } catch (error) {
+                console.error("Error fetching posts: ", error);
+                photoGrid.innerHTML = `<p class="grid-status">Failed to load stories.</p>`;
+                return [];
+            }
+        }
+
+        function createPhotoCardHTML(post) {
+            const postDate = post.createdAt ? new Date(post.createdAt.seconds * 1000).toLocaleDateString() : 'Just now';
+            return `
+                <div class="photo-card" data-post-id="${post.id}">
+                    <div class="card-thumbnail">
+                        <img src="${post.images[0]}" alt="${post.title}" loading="lazy">
+                        ${post.type === 'album' ? `<div class="album-indicator"><svg viewBox="0 0 24 24"><path d="M21 7H3C1.9 7 1 7.9 1 9v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V9c0-1.1-.9-2-2-2zM3 17V9h18v8H3z M21 3H3C1.9 3 1 3.9 1 5h20c0-1.1-.9-2-2-2z"></path></svg></div>` : ''}
+                    </div>
+                    <div class="card-content">
+                        <h3 class="card-title">${post.title}</h3>
+                        <p class="card-meta">By ${post.photographer} • ${postDate}</p>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function renderGrid(posts) {
+            photoGrid.innerHTML = posts.length > 0
+                ? posts.map(createPhotoCardHTML).join('')
+                : `<p class="grid-status">No stories found. Add one from the admin panel!</p>`;
+        }
+
+        async function openModal(postId) {
+            currentPostData = postsData.find(p => p.id === postId);
+            if (!currentPostData) return;
+            
+            const postDate = currentPostData.createdAt ? new Date(currentPostData.createdAt.seconds * 1000).toLocaleDateString() : 'Just now';
+            document.getElementById('story-title').textContent = currentPostData.title;
+            document.getElementById('story-meta').textContent = `By ${currentPostData.photographer} • ${postDate}`;
+            document.getElementById('story-description').textContent = currentPostData.description;
+
+            const track = document.getElementById('carousel-track');
+            track.innerHTML = currentPostData.images.map(imgUrl => `<div class="carousel-slide"><img src="${imgUrl}" alt=""></div>`).join('');
+            document.querySelectorAll('.carousel-nav').forEach(btn => btn.style.display = currentPostData.images.length > 1 ? 'block' : 'none');
+            currentSlideIndex = 0;
+            updateCarousel();
+            
+            viewCountSpan.textContent = currentPostData.viewCount || 0;
+            incrementViewCount(postId);
+
+            modalOverlay.style.display = 'flex';
+        }
+        
+        async function incrementViewCount(postId) {
+            const viewedInSession = sessionStorage.getItem(`viewed_${postId}`);
+            if (viewedInSession) return;
+
+            const postRef = doc(db, 'posts', postId);
+            try {
+                await setDoc(postRef, { viewCount: increment(1) }, { merge: true });
+                sessionStorage.setItem(`viewed_${postId}`, 'true');
+
+                const newCount = (parseInt(viewCountSpan.textContent) || 0) + 1;
+                viewCountSpan.textContent = newCount;
+                const postInArray = postsData.find(p => p.id === postId);
+                if(postInArray) postInArray.viewCount = newCount;
+            } catch (error) {
+                console.error("Error incrementing view count:", error);
+            }
+        }
+
+        function closeModal() {
+            modalOverlay.style.display = 'none';
+        }
+
+        function updateCarousel() {
+            const track = document.getElementById('carousel-track');
+            const slideWidth = track.querySelector('.carousel-slide').clientWidth;
+            track.style.transform = `translateX(-${slideWidth * currentSlideIndex}px)`;
+        }
+
+        photoGrid.addEventListener('click', (e) => {
+            const card = e.target.closest('.photo-card');
+            if (card) openModal(card.dataset.postId);
+        });
+
+        document.getElementById('modal-close-btn').addEventListener('click', closeModal);
+        modalOverlay.addEventListener('click', (e) => { if (e.target === modalOverlay) closeModal(); });
+        document.getElementById('carousel-next').addEventListener('click', () => { if (currentPostData && currentSlideIndex < currentPostData.images.length - 1) { currentSlideIndex++; updateCarousel(); } });
+        document.getElementById('carousel-prev').addEventListener('click', () => { if (currentPostData && currentSlideIndex > 0) { currentSlideIndex--; updateCarousel(); } });
+
+        async function initializePage() {
+            postsData = await fetchPostsFromFirestore();
+            renderGrid(postsData);
+        }
+
+        initializePage();
+    </script>
+
+    <!-- Adsterra Ad Codes Start -->
+    <!-- আমি আপনার দেওয়া কোড দুটি এখানে যোগ করেছি -->
+    <script type='text/javascript' src='//excellentpartialarm.com/0a/11/03/0a1103717899505e3dcc2b4b0a717ff8.js'></script>
+    <script type='text/javascript' src='//excellentpartialarm.com/fe/5f/d2/fe5fd2161a8a905554c6d5a8d4090f1f.js'></script>
+    <!-- Adsterra Ad Codes End -->
+
+</body>
+</html>
